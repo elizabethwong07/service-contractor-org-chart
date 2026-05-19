@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IM8 · Service Contractor Org Chart</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ── Password gate ───────────────────────────────────── */
+#pw-gate {
+  position: fixed; inset: 0; z-index: 99999;
+  background: var(--cream);
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 0;
+  font-family: var(--font);
+  transition: opacity .4s;
+}
+#pw-gate.fade-out { opacity: 0; pointer-events: none; }
+.pw-card {
+  background: #fff; border-radius: 18px;
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 40px rgba(0,0,0,0.10);
+  padding: 40px 44px 36px;
+  width: 360px; display: flex; flex-direction: column; align-items: center; gap: 0;
+}
+.pw-logo {
+  width: 48px; height: 48px; border-radius: 12px;
+  background: var(--maroon); display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 700; color: white;
+  margin-bottom: 20px; letter-spacing: 0.5px;
+}
+.pw-title { font-family: var(--font-hd); font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 6px; text-align: center; }
+.pw-sub   { font-size: 12px; color: var(--muted); margin-bottom: 28px; text-align: center; }
+.pw-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; align-self: flex-start; margin-bottom: 7px; }
+.pw-input {
+  width: 100%; padding: 10px 14px; border-radius: 10px;
+  border: 1.5px solid var(--border); font-size: 15px;
+  font-family: var(--font); outline: none; color: var(--text);
+  background: var(--cream); letter-spacing: 2px;
+  transition: border-color .2s; margin-bottom: 14px;
+}
+.pw-input:focus { border-color: var(--maroon); }
+.pw-btn {
+  width: 100%; padding: 11px; border-radius: 10px;
+  border: none; background: var(--maroon); color: white;
+  font-size: 14px; font-weight: 700; font-family: var(--font);
+  cursor: pointer; transition: background .15s; margin-bottom: 10px;
+}
+.pw-btn:hover { background: var(--maroon-h); }
+.pw-err { font-size: 12px; color: #DC2626; font-weight: 600; min-height: 18px; text-align: center; }
+
+:root {
+  --maroon:   #7B1717;
+  --maroon-h: #5E1111;
+  --text:     #1A1A1A;
+  --muted:    #7A6F68;
+  --cream:    #F9F5F0;
+  --cream-d:  #F0EAE2;
+  --border:   #E2D8CF;
+  --white:    #FFFFFF;
+  --font:     'Inter', -apple-system, sans-serif;
+  --font-hd:  'Cormorant Garamond', Georgia, serif;
+  --sb-w:     228px;
+}
+
+html, body {
+  font-family: var(--font);
+  background: var(--cream);
+  height: 100vh; overflow: hidden;
+  display: flex; flex-direction: column;
+  color: var(--text);
+}
+
+/* ── Header ─────────────────────────────────────────── */
+#hdr {
+  background: var(--maroon);
+  border-bottom: 2px solid rgba(255,255,255,0.1);
+  height: 56px; padding: 0 24px;
+  display: flex; align-items: center; gap: 14px;
+  flex-shrink: 0;
+}
+.logo-box {
+  width: 30px; height: 30px;
+  background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.25);
+  border-radius: 6px; display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: white; flex-shrink: 0;
+}
+.hdr-title { font-family: var(--font-hd); font-size: 17px; font-weight: 700; color: white; }
+.hdr-sub   { font-size: 11px; color: rgba(255,255,255,0.42); margin-top: 1px; }
+.hdr-stats { display: flex; margin-left: auto; }
+.stat      { padding: 0 16px; border-right: 1px solid rgba(255,255,255,0.1); text-align: center; }
+.stat:last-child { border-right: none; padding-right: 0; }
+.stat-n    { font-size: 16px; font-weight: 700; color: rgba(255,255,255,0.9); line-height: 1; }
+.stat-l    { font-size: 9px; font-weight: 600; color: rgba(255,255,255,0.36);
+             text-transform: uppercase; letter-spacing: 0.6px; margin-top: 3px; }
+
+/* ── Headcount strip ─────────────────────────────────── */
+#hc-strip {
+  background: rgba(0,0,0,0.18);
+  padding: 5px 20px;
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  flex-shrink: 0; border-bottom: 1px solid rgba(255,255,255,0.07);
+}
+.hc-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px; border-radius: 20px;
+  font-size: 10.5px; font-weight: 600;
+  color: rgba(255,255,255,0.55);
+  background: rgba(255,255,255,0.07);
+  cursor: pointer; transition: all .15s; border: 1px solid transparent;
+  white-space: nowrap;
+}
+.hc-pill:hover { color: rgba(255,255,255,0.85); background: rgba(255,255,255,0.13); }
+.hc-pill.active { color: #fff; background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.25); }
+.hc-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.hc-n { font-weight: 700; }
+
+/* ── Renewal badge ────────────────────────────────────── */
+.c-renew {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 9.5px; font-weight: 700;
+  padding: 3px 9px; border-radius: 20px;
+  letter-spacing: 0.2px; white-space: nowrap;
+  align-self: flex-start;
+}
+
+/* ── Body layout ─────────────────────────────────────── */
+#body { flex: 1; display: flex; overflow: hidden; }
+
+/* ── Sidebar ─────────────────────────────────────────── */
+#sidebar {
+  width: var(--sb-w); flex-shrink: 0;
+  background: var(--white);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+
+.sb-search-wrap { padding: 13px 13px 11px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.sb-si { position: relative; }
+.sb-si svg { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+#search {
+  width: 100%; padding: 7px 10px 7px 30px;
+  border: 1.5px solid var(--border); border-radius: 8px;
+  font-size: 12px; font-family: var(--font);
+  outline: none; background: var(--cream); color: var(--text);
+  transition: border-color .2s;
+}
+#search:focus { border-color: var(--maroon); }
+#search::placeholder { color: #C0B0A8; }
+
+.sb-sec-hd {
+  padding: 13px 14px 7px;
+  font-size: 9.5px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.7px;
+  color: var(--muted); flex-shrink: 0;
+}
+
+#dept-list { overflow-y: auto; flex: 1; padding: 0 8px 6px; }
+
+.dr {
+  display: flex; align-items: center; gap: 9px;
+  padding: 7px 9px; border-radius: 8px;
+  cursor: pointer; transition: background .15s;
+  margin-bottom: 2px; user-select: none; position: relative;
+}
+.dr:hover { background: var(--cream); }
+.dr.active { background: var(--cream-d); }
+
+.dr-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.dr-name { flex: 1; font-size: 12.5px; font-weight: 500; color: var(--text);
+           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dr.active .dr-name { font-weight: 700; color: var(--maroon); }
+.dr-count {
+  font-size: 10.5px; font-weight: 600; color: var(--muted);
+  background: var(--cream-d); border-radius: 20px; padding: 1px 7px; flex-shrink: 0;
+}
+.dr.active .dr-count { background: var(--maroon); color: white; }
+
+.sb-div { height: 1px; background: var(--border); margin: 6px 14px; flex-shrink: 0; }
+
+/* Fit button */
+.sb-fit-wrap { padding: 10px 13px; flex-shrink: 0; }
+.fit-btn {
+  width: 100%; padding: 8px;
+  border: 1.5px solid var(--border); border-radius: 8px;
+  background: var(--white); cursor: pointer;
+  font-size: 12px; font-weight: 600; color: var(--maroon);
+  font-family: var(--font); display: flex; align-items: center;
+  justify-content: center; gap: 6px; transition: all .15s;
+}
+.fit-btn:hover { background: var(--cream-d); border-color: var(--maroon); }
+.zoom-hint { font-size: 10px; color: #C0B0A8; text-align: center; margin-top: 6px; }
+
+/* Dept tag on card */
+.c-dept {
+  display: inline-block;
+  font-size: 9px; font-weight: 700;
+  padding: 2px 7px; border-radius: 20px;
+  letter-spacing: 0.4px; margin-top: 4px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}
+
+/* ── View toggle ─────────────────────────────────────── */
+.view-toggle { display:flex; margin-left:16px; background:rgba(0,0,0,0.2); border-radius:8px; padding:3px; gap:2px; flex-shrink:0; }
+.vt-btn { padding:4px 12px; border-radius:6px; border:none; background:transparent; color:rgba(255,255,255,0.5); font-size:11px; font-weight:600; cursor:pointer; font-family:var(--font); transition:all .15s; white-space:nowrap; }
+.vt-btn.active { background:rgba(255,255,255,0.18); color:#fff; }
+.vt-btn:hover:not(.active) { color:rgba(255,255,255,0.85); }
+
+/* ── Timeline / Gantt ─────────────────────────────────── */
+#timeline { flex:1; display:none; overflow:hidden; }
+#tl-names { width:210px; min-width:210px; flex-shrink:0; overflow:hidden; border-right:1px solid var(--border); background:var(--white); display:flex; flex-direction:column; }
+#tl-bars  { flex:1; overflow:auto; }
+#tln-inner { flex-shrink:0; }
+#tlb-inner { flex-shrink:0; display:inline-block; }
+.tl-hdr-row  { height:38px; display:flex; align-items:center; padding:0 13px; border-bottom:2px solid var(--border); background:var(--cream-d); flex-shrink:0; font-size:10px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; }
+.tl-dept-row { height:26px; display:flex; align-items:center; padding:0 13px; border-bottom:1px solid var(--border); background:var(--cream); flex-shrink:0; }
+.tl-dept-lbl { font-size:9.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; }
+.tl-con-row  { height:34px; display:flex; align-items:center; gap:7px; padding:0 13px; border-bottom:1px solid var(--border); flex-shrink:0; }
+.tl-ndot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+.tl-con-lbl  { font-size:11.5px; font-weight:500; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:150px; }
+
+/* PDF export button */
+.pdf-wrap { padding: 8px 13px; border-top: 1px solid var(--border); flex-shrink: 0; display: flex; justify-content: center; }
+.pdf-btn {
+  padding: 4px 14px;
+  border: none; border-radius: 20px;
+  background: var(--maroon); cursor: pointer;
+  font-size: 11px; font-weight: 600; color: white;
+  font-family: var(--font); display: inline-flex; align-items: center;
+  gap: 5px; transition: background .15s;
+}
+.pdf-btn:hover { background: var(--maroon-h); }
+.pdf-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* Footer */
+.sb-footer { padding: 10px 14px 14px; border-top: 1px solid var(--border); flex-shrink: 0; }
+
+/* ── Print / PDF styles ───────────────────────────────── */
+@media print {
+  @page { size: A3 landscape; margin: 12mm; }
+  *, *::before, *::after { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  html, body { overflow: visible !important; height: auto !important; display: block !important; }
+  #hdr, #sidebar, #tip, #canvas-label { display: none !important; }
+  #body { overflow: visible !important; display: block !important; }
+  #canvas { overflow: visible !important; width: 100% !important; height: auto !important; background: #F9F5F0 !important; }
+  #svg { display: block !important; }
+}
+.sf-row { display: flex; justify-content: space-between; font-size: 11px; padding: 2px 0; }
+.sf-l { color: var(--muted); }
+.sf-v { font-weight: 600; }
+
+/* ── Canvas ──────────────────────────────────────────── */
+#canvas {
+  flex: 1; overflow: hidden; position: relative;
+  background-color: var(--cream);
+  background-image: radial-gradient(circle, #D5CBC2 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+svg { width: 100%; height: 100%; display: block; }
+.lnk { fill: none; stroke: #CEBDB3; stroke-width: 2.5; }
+
+/* Dept label on canvas */
+#canvas-label {
+  position: absolute; top: 18px; left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255,255,255,0.92);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 5px 18px;
+  font-size: 12px; font-weight: 600; color: var(--maroon);
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+  display: none;
+}
+
+/* ── Tooltip ──────────────────────────────────────────── */
+#tip {
+  position: fixed; background: var(--maroon); color: white;
+  padding: 11px 15px; border-radius: 10px;
+  font-size: 12.5px; line-height: 1.65;
+  pointer-events: none; opacity: 0;
+  transition: opacity .15s; max-width: 300px;
+  z-index: 9999; font-family: var(--font);
+  box-shadow: 0 8px 28px rgba(0,0,0,.22);
+}
+#tip strong { display: block; font-size: 14px; margin-bottom: 2px; }
+#tip .tmgr  { color: #FFB8B8; font-weight: 600; }
+
+/* ── Expiry badge (inside card) ───────────────────────── */
+.c-exp {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 9.5px; font-weight: 700;
+  padding: 3px 9px; border-radius: 20px;
+  letter-spacing: 0.2px; white-space: nowrap;
+  align-self: flex-start;
+}
+
+/* ── Expiring soon sidebar rows ───────────────────────── */
+.exp-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 9px; border-radius: 8px;
+  font-size: 11.5px; margin-bottom: 2px;
+  cursor: pointer; transition: background .15s;
+}
+.exp-row:hover { background: var(--cream); }
+.exp-dot-sm { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+/* ── Card styles (inside foreignObject) ──────────────── */
+.fo-card {
+  width: 100%; height: 100%;
+  background: #fff;
+  border-radius: 14px;
+  border: 1px solid #E2D8CF;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.07), 0 0 0 1px rgba(0,0,0,0.03);
+  display: flex; overflow: hidden;
+  font-family: 'Inter', sans-serif;
+  transition: box-shadow .2s;
+  position: relative;
+}
+.fo-card:hover { box-shadow: 0 8px 28px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.05); }
+
+.c-bar  { width: 6px; flex-shrink: 0; border-radius: 14px 0 0 14px; }
+.c-body { flex: 1; min-width: 0; padding: 14px 15px 13px 13px;
+          display: flex; flex-direction: column; gap: 10px; }
+
+.c-top  { display: flex; align-items: flex-start; gap: 11px; }
+.c-av   {
+  width: 44px; height: 44px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 700; color: #fff;
+  flex-shrink: 0; letter-spacing: -0.3px;
+}
+.c-info { flex: 1; min-width: 0; }
+.c-dn   { font-size: 15px; font-weight: 700; color: #1A1A1A;
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+.c-fn   { font-size: 11px; color: #9B8A80; margin-top: 2px;
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c-jt   { font-size: 11.5px; color: #5A4840; margin-top: 3px; font-weight: 500;
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.c-rpt  {
+  background: #F9F5F0; border: 1px solid #E2D8CF;
+  border-radius: 9px; padding: 8px 11px;
+}
+.c-rl   { font-size: 9.5px; font-weight: 700; text-transform: uppercase;
+          letter-spacing: 0.6px; color: #9B8A80; margin-bottom: 3px; }
+.c-rv   { font-size: 14px; font-weight: 700; color: #7B1717;
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+
+.c-dates { display: flex; gap: 14px; }
+.c-date  { flex: 1; min-width: 0; }
+.c-dl    { font-size: 9.5px; font-weight: 700; text-transform: uppercase;
+           letter-spacing: 0.6px; color: #B0A098; margin-bottom: 2px; }
+.c-dv    { font-size: 13px; font-weight: 500; color: #1A1A1A; }
+
+/* ── Manager box styles ───────────────────────────────── */
+.fo-mgr {
+  width: 100%; height: 100%;
+  background: #7B1717; border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.1);
+  box-shadow: 0 4px 18px rgba(123,23,23,0.28);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 10px 16px 12px; text-align: center;
+  cursor: pointer; font-family: 'Inter', sans-serif;
+  position: relative; overflow: visible;
+  transition: background .2s, box-shadow .2s;
+}
+.fo-mgr:hover { background: #5E1111; box-shadow: 0 6px 24px rgba(123,23,23,0.40); }
+.m-n { font-size: 14px; font-weight: 700; color: #fff; line-height: 1.3; margin-bottom: 3px; }
+.m-r { font-size: 10px; font-weight: 500; color: rgba(255,255,255,0.45);
+       text-transform: uppercase; letter-spacing: 0.5px; }
+.m-b {
+  position: absolute; bottom: -13px; left: 50%;
+  transform: translateX(-50%);
+  background: #E2D8CF; color: #7B1717;
+  font-size: 10px; font-weight: 700;
+  padding: 2px 10px; border-radius: 20px;
+  font-family: 'Inter', sans-serif; white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+}
+</style>
+</head>
+<body>
+
+<!-- Password gate -->
+<div id="pw-gate">
+  <div class="pw-card">
+    <div class="pw-logo">IM8</div>
+    <div class="pw-title">Service Contractor Org Chart</div>
+    <div class="pw-sub">HR access only · Enter your password to continue</div>
+    <div class="pw-label">Password</div>
+    <input class="pw-input" id="pw-input" type="password" placeholder="••••••••" autocomplete="current-password">
+    <button class="pw-btn" id="pw-btn">Unlock</button>
+    <div class="pw-err" id="pw-err"></div>
+  </div>
+</div>
+
+<!-- Header -->
+<div id="hdr">
+  <div class="logo-box">IM8</div>
+  <div>
+    <div class="hdr-title">Service Contractor Org Chart</div>
+    <div class="hdr-sub">Active contractors · May 2026</div>
+  </div>
+  <div class="view-toggle">
+    <button class="vt-btn active" id="vt-org">Org Chart</button>
+    <button class="vt-btn" id="vt-tl">Timeline</button>
+  </div>
+  <div class="hdr-stats">
+    <div class="stat"><div class="stat-n">36</div><div class="stat-l">Active</div></div>
+    <div class="stat"><div class="stat-n">14</div><div class="stat-l">Managers</div></div>
+    <div class="stat"><div class="stat-n" id="sn-d">—</div><div class="stat-l">Departments</div></div>
+  </div>
+</div>
+
+<!-- Body -->
+<div id="body">
+
+  <!-- Sidebar -->
+  <div id="sidebar">
+    <div class="sb-search-wrap">
+      <div class="sb-si">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <circle cx="6" cy="6" r="4.5" stroke="#9B8A80" stroke-width="1.5"/>
+          <path d="M9.5 9.5L13 13" stroke="#9B8A80" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <input id="search" type="text" placeholder="Search name, title…">
+      </div>
+    </div>
+
+    <div class="sb-sec-hd" style="display:flex;align-items:center;gap:6px">
+      <span>Expiring Soon</span>
+      <span id="exp-count" style="background:#FEE2E2;color:#DC2626;font-size:9px;font-weight:700;padding:1px 6px;border-radius:20px;display:none"></span>
+    </div>
+    <div id="exp-list" style="padding:0 8px 4px"></div>
+
+    <div class="sb-div"></div>
+
+    <div class="sb-sec-hd">Departments</div>
+    <div id="dept-list"></div>
+
+    <div class="sb-div"></div>
+
+    <div class="pdf-wrap">
+      <button class="pdf-btn" id="btn-pdf">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+          <path d="M2 10h9M6.5 1v7M4 6l2.5 2.5L9 6" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Export PDF
+      </button>
+    </div>
+
+    <div class="sb-footer">
+      <div class="sf-row"><span class="sf-l">Showing</span><span class="sf-v" id="sf-showing">36 contractors</span></div>
+      <div class="sf-row"><span class="sf-l">Managers</span><span class="sf-v" id="sf-mgrs">14</span></div>
+    </div>
+  </div>
+
+  <!-- Canvas -->
+  <div id="canvas">
+    <svg id="svg"></svg>
+    <div id="canvas-label"></div>
+  </div>
+
+  <!-- Timeline / Gantt -->
+  <div id="timeline">
+    <div id="tl-names"><div id="tln-inner"></div></div>
+    <div id="tl-bars"><div id="tlb-inner"></div></div>
+  </div>
+
+</div>
+<div id="tip"></div>
+
+<script>
+/* ══ Department colours & gradients ═══════════════════ */
+const DC = {
+  'Branding':         '#9333EA',
+  'Clinical':         '#0EA5E9',
+  'Customer Success': '#16A34A',
+  'Finance':          '#D97706',
+  'Lab':              '#10B981',
+  'Marketing':        '#EF4444',
+  'Supplements':      '#F97316',
+  'Technology':       '#3B82F6',
+};
+const GC = {
+  'Branding':         ['#E879F9', '#7C3AED'],
+  'Clinical':         ['#38BDF8', '#0369A1'],
+  'Customer Success': ['#4ADE80', '#15803D'],
+  'Finance':          ['#FCD34D', '#B45309'],
+  'Lab':              ['#34D399', '#047857'],
+  'Marketing':        ['#FB923C', '#DC2626'],
+  'Supplements':      ['#FDE68A', '#EA580C'],
+  'Technology':       ['#93C5FD', '#1D4ED8'],
+};
+const dc   = d => DC[d] || '#6B7280';
+const dg   = d => { const c = GC[d]; return c ? `linear-gradient(135deg,${c[0]},${c[1]})` : 'linear-gradient(135deg,#9CA3AF,#6B7280)'; };
+const dg2  = d => { const c = GC[d]; return c ? `linear-gradient(180deg,${c[0]},${c[1]})` : 'linear-gradient(180deg,#9CA3AF,#6B7280)'; };
+const dglt = d => { const c = GC[d]; return c ? `linear-gradient(135deg,${c[0]}28,${c[1]}18)` : 'linear-gradient(135deg,#9CA3AF18,#6B728018)'; };
+const dgbc = d => { const c = GC[d]; return c ? `${c[0]}55` : '#E2D8CF'; };
+
+/* ══ Raw data ═════════════════════════════════════════ */
+const RAW = [
+  { name:"CHAN King Chung Fred",                  alias:"Fred",           loc:"Hong Kong",    dept:"Clinical",         mgr:"Senthil Sundaram",            title:"Independent Contractor",        start:"2020-09-14", end:"" },
+  { name:"CHU Hoi Ting Janette",                  alias:"Janette",        loc:"Hong Kong",    dept:"Supplements",      mgr:"Samantha Kwok / Danny Yeung", title:"Vendor",                        start:"2023-10-16", end:"" },
+  { name:"Shruti Mathur",                         alias:"Shruti",         loc:"India",        dept:"Clinical",         mgr:"Senthil Sundaram",            title:"Service Provider",              start:"2023-12-01", end:"" },
+  { name:"Sekar Krishnaiah",                      alias:"Sekar",          loc:"India",        dept:"Finance",          mgr:"Ansel Lam",                   title:"Service Provider",              start:"2023-12-18", end:"" },
+  { name:"K, Santhosh Kumar",                     alias:"Santhosh",       loc:"India",        dept:"Finance",          mgr:"Ansel Lam",                   title:"Service Provider",              start:"2023-12-18", end:"" },
+  { name:"KRISHNAIAH, Shankar Narayana",          alias:"Shankar",        loc:"India",        dept:"Technology",       mgr:"Ansel Lam",                   title:"Director (Board)",              start:"2023-12-01", end:"" },
+  { name:"Sim Zhing Zee",                         alias:"Sim",            loc:"Malaysia",     dept:"Marketing",        mgr:"Joshua Kong",                 title:"Service Provider",              start:"2023-08-17", end:"" },
+  { name:"Samantha Nicole Arda",                  alias:"Samantha",       loc:"Philippines",  dept:"Marketing",        mgr:"Joshua Kong",                 title:"Creative Content Specialist",   start:"2024-12-10", end:"Until further notice" },
+  { name:"Ranjith REDDY KORUPALLY",              alias:"Ranjith",        loc:"India",        dept:"Clinical",         mgr:"Senthil Sundaram",            title:"Service Provider",              start:"2025-03-01", end:"" },
+  { name:"CHENG Tsui Ying Fiona",                 alias:"Fiona",          loc:"Hong Kong",    dept:"Branding",         mgr:"Thomas Law",                  title:"Service Provider",              start:"2025-06-02", end:"" },
+  { name:"LEE Chi Chung Mike",                    alias:"Mike",           loc:"Hong Kong",    dept:"Technology",       mgr:"Ajay Gusain",                 title:"Service Provider",              start:"2025-07-28", end:"" },
+  { name:"Wong Man Yung Russell",                 alias:"Russell",        loc:"USA",          dept:"Technology",       mgr:"Ajay Gusain",                 title:"Service Provider",              start:"2025-08-06", end:"" },
+  { name:"Quennie Caasi Evangelista",             alias:"Queenie",        loc:"Philippines",  dept:"Customer Success", mgr:"Michelle Jiang",              title:"Customer Success Executive",    start:"2025-10-20", end:"" },
+  { name:"Ma. Graciela Orendain Rosales",         alias:"Graciela",       loc:"Philippines",  dept:"Customer Success", mgr:"Michelle Jiang",              title:"Customer Success Executive",    start:"2025-12-22", end:"" },
+  { name:"Pauline Mae Apuli De la Cruz-Pickrell", alias:"Pauline",        loc:"Philippines",  dept:"Customer Success", mgr:"Michelle Jiang",              title:"Customer Success Executive",    start:"2025-12-22", end:"" },
+  { name:"Nina Angelli Calyn Ranoa Navarro",      alias:"Nina",           loc:"Philippines",  dept:"Customer Success", mgr:"Michelle Jiang",              title:"Customer Success Executive",    start:"2026-01-12", end:"" },
+  { name:"Cherie Rose Jones",                     alias:"Cherie",         loc:"Australia",    dept:"Customer Success", mgr:"Samantha Kwok",               title:"Head of CX",                    start:"2025-12-29", end:"" },
+  { name:"Antonia Maria DA CRUZ",                 alias:"Antonia",        loc:"Hong Kong",    dept:"Marketing",        mgr:"Samantha Kwok",               title:"APAC Community Manager",        start:"2026-01-19", end:"2026-06-30" },
+  { name:"Nicholas Brandon Lattimore",            alias:"Nick Lattimore", loc:"United States",dept:"Marketing",        mgr:"Samantha Kwok / Danny Yeung", title:"Branded Content Director",      start:"2026-02-23", end:"" },
+  { name:"Miki Žijanović",                        alias:"Miki",           loc:"Serbia",       dept:"Marketing",        mgr:"Nick Lattimore",              title:"Video Editor",                  start:"2026-02-25", end:"" },
+  { name:"Peter Elliott Laverick",                alias:"Pete",           loc:"UK",           dept:"Marketing",        mgr:"Noa Takhel",                  title:"Strategic Content Advisor",     start:"2026-03-09", end:"2026-05-23", renew:"not_renewing" },
+  { name:"Joshua Alfre Cuizon",                   alias:"Joshua",         loc:"Philippines",  dept:"Marketing",        mgr:"Nick Lattimore",              title:"Video Editor",                  start:"2026-03-18", end:"" },
+  { name:"Ireland Laing Makin",                   alias:"Ireland",        loc:"US",           dept:"Marketing",        mgr:"Samantha Kwok",               title:"Creator Affiliate Associate",   start:"2026-03-19", end:"" },
+  { name:"Lander Florenz Azarcon CABANG",         alias:"Lander",         loc:"Philippines",  dept:"Marketing",        mgr:"Nick Lattimore",              title:"Video Editor",                  start:"2026-03-25", end:"" },
+  { name:"Temitope Iyanuoluwa Ojomo",             alias:"Temitope",       loc:"Nigeria",      dept:"Marketing",        mgr:"Nick Lattimore",              title:"Video Editor",                  start:"2026-03-25", end:"" },
+  { name:"Daniel Eronlan",                        alias:"Daniel",         loc:"Nigeria",      dept:"Marketing",        mgr:"Nick Lattimore",              title:"Video Editor",                  start:"2026-03-25", end:"" },
+  { name:"Tedwin Thomas",                         alias:"Thomas",         loc:"India",        dept:"Marketing",        mgr:"Nick Lattimore",              title:"Video Editor",                  start:"2026-03-26", end:"" },
+  { name:"Lawrence Tzang Chi Hung",               alias:"Lawrence",       loc:"Hong Kong",    dept:"Lab",              mgr:"Danny Yeung",                 title:"Medical Service Consultant",    start:"2026-02-01", end:"" },
+  { name:"Brittany Louks",                        alias:"Brittany",       loc:"US",           dept:"Marketing",        mgr:"Samantha Kwok",               title:"Partnerships & Community Lead", start:"2026-04-13", end:"2026-10-14" },
+  { name:"Denis Kims",                            alias:"Denis",          loc:"Luxembourg",   dept:"Marketing",        mgr:"Robert Hester",               title:"Creative Strategist",           start:"2026-04-14", end:"2026-07-14" },
+  { name:"Abigail Erwinna Coon",                  alias:"Abby",           loc:"US",           dept:"Branding",         mgr:"Thomas Law",                  title:"Graphic Designer",              start:"2026-04-20", end:"" },
+  { name:"THONG May Yen Joanne",                  alias:"Joanne",         loc:"Malaysia",     dept:"Finance",          mgr:"Michelle Peh",                title:"Service Provider",              start:"2025-11-21", end:"" },
+  { name:"Angelica Francisco Basa",               alias:"Angelica",       loc:"Philippines",  dept:"Customer Success", mgr:"Adrian Cheung",               title:"Customer Success Executive",    start:"2025-12-01", end:"" },
+  { name:"Indriani Matthew",                      alias:"Indriani",       loc:"Indonesia",    dept:"Marketing",        mgr:"Joshua Kong",                 title:"Service Provider",              start:"2024-08-07", end:"" },
+  { name:"Aljay Leodones",                        alias:"Aljay",          loc:"US",           dept:"Marketing",        mgr:"",                            title:"Discord Manager",               start:"2026-04-17", end:"" },
+  { name:"Dun Concha Abiera",                     alias:"Dun",            loc:"US",           dept:"Marketing",        mgr:"",                            title:"Create Relations Manager",      start:"2026-04-20", end:"" },
+];
+
+/* ══ Lookups ════════════════════════════════════════════ */
+const byName  = Object.fromEntries(RAW.map(c => [c.name,  c]));
+const byAlias = Object.fromEntries(RAW.map(c => [c.alias, c]));
+const resolve = r => r ? (byName[r] || byAlias[r] || null) : null;
+
+/* ══ Expiry helpers ═════════════════════════════════════ */
+function daysUntil(dateStr) {
+  if (!dateStr) return null;
+  const d = new Date(dateStr);
+  if (isNaN(d)) return null;
+  const today = new Date(); today.setHours(0,0,0,0);
+  return Math.ceil((d - today) / 86400000);
+}
+function expiryInfo(days) {
+  if (days === null || days > 60) return null;
+  if (days <= 0)  return { label:'Expired',       color:'#7F1D1D', bg:'#FEE2E2', dot:'#DC2626' };
+  if (days <= 14) return { label:`${days}d left`, color:'#7F1D1D', bg:'#FEE2E2', dot:'#DC2626' };
+  if (days <= 30) return { label:`${days}d left`, color:'#7C2D12', bg:'#FFEDD5', dot:'#EA580C' };
+  return               { label:`${days}d left`, color:'#78350F', bg:'#FEF3C7', dot:'#D97706' };
+}
+function renewalInfo(renew) {
+  if (!renew) return null;
+  if (renew === 'renewed')      return { label:'✓ Renewed',         color:'#14532D', bg:'#DCFCE7', dot:'#16A34A' };
+  if (renew === 'pending')      return { label:'⏳ Pending Renewal', color:'#1E3A8A', bg:'#DBEAFE', dot:'#3B82F6' };
+  if (renew === 'not_renewing') return { label:'✕ Not Renewing',    color:'#374151', bg:'#F3F4F6', dot:'#9CA3AF' };
+  return null;
+}
+// Returns renewal badge if set, else expiry badge
+function cardBadge(c) {
+  return renewalInfo(c.renew) || expiryInfo(daysUntil(c.end));
+}
+
+/* ══ Card dimensions ════════════════════════════════════ */
+const CW = 360, CH = 200;
+const MW = 240, MH = 80;
+const GAP_X = 40, GAP_Y = 100;
+
+/* ══ D3 setup ═══════════════════════════════════════════ */
+const svg  = d3.select('#svg');
+const g    = svg.append('g').attr('id','mg');
+const zoom = d3.zoom().scaleExtent([0.04, 5]).on('zoom', e => g.attr('transform', e.transform));
+svg.call(zoom);
+
+const tl = d3.tree().nodeSize([CW + GAP_X, CH + GAP_Y]);
+
+/* ══ SVG gradient defs ══════════════════════════════════ */
+(function initGradients() {
+  const defs = svg.append('defs');
+  // Department gradients for manager boxes
+  Object.entries(GC).forEach(([dept, [c1, c2]]) => {
+    const id = 'grad-' + dept.replace(/\s+/g,'-');
+    const gr = defs.append('linearGradient').attr('id', id)
+      .attr('x1','0%').attr('y1','0%').attr('x2','100%').attr('y2','100%');
+    gr.append('stop').attr('offset','0%').attr('stop-color', c1);
+    gr.append('stop').attr('offset','100%').attr('stop-color', c2);
+  });
+  // Maroon gradient for unresolved managers
+  const mg = defs.append('linearGradient').attr('id','grad-mgr')
+    .attr('x1','0%').attr('y1','0%').attr('x2','100%').attr('y2','100%');
+  mg.append('stop').attr('offset','0%').attr('stop-color','#B52020');
+  mg.append('stop').attr('offset','100%').attr('stop-color','#5E1111');
+})();
+
+/* ══ Helpers ════════════════════════════════════════════ */
+function initials(name) {
+  const w = name.trim().split(/\s+/);
+  return w.length >= 2 ? (w[0][0] + w[w.length-1][0]).toUpperCase() : name.slice(0,2).toUpperCase();
+}
+function trunc(s, n) { return s && s.length > n ? s.slice(0, n-1)+'…' : (s||'—'); }
+
+function toH(n) {
+  return { ...n, children: n.kids && n.kids.length ? n.kids.map(toH) : null };
+}
+
+function zoomFit(nodes) {
+  if (!nodes.length) return;
+  const xs = nodes.map(d=>d.x), ys = nodes.map(d=>d.y);
+  const mnX=Math.min(...xs)-CW/2-50, mxX=Math.max(...xs)+CW/2+50;
+  const mnY=Math.min(...ys)-50,      mxY=Math.max(...ys)+CH+60;
+  const tw=mxX-mnX, th=mxY-mnY;
+  const el=document.getElementById('canvas');
+  const s = Math.min(el.clientWidth/tw, el.clientHeight/th) * 0.88;
+  svg.transition().duration(520).call(zoom.transform,
+    d3.zoomIdentity.translate((el.clientWidth-tw*s)/2-mnX*s, 50-mnY*s).scale(s)
+  );
+}
+
+/* ══ Build hierarchy for a dept (or all) ════════════════ */
+function buildTree(dept) {
+  const subset = dept ? RAW.filter(c => c.dept === dept) : RAW;
+  const nm = {};
+
+  // Contractor nodes
+  subset.forEach(c => { nm[c.name] = { id:c.name, name:c.name, type:'con', d:c, kids:[] }; });
+
+  // Internal manager stubs
+  subset.forEach(c => {
+    if (!c.mgr) return;
+    const r = resolve(c.mgr);
+    const pid = r ? r.name : c.mgr;
+    if (!nm[pid]) nm[pid] = { id:pid, name:pid, type:'mgr', kids:[] };
+  });
+
+  // Parent → child links
+  subset.forEach(c => {
+    if (!c.mgr) return;
+    const r = resolve(c.mgr);
+    const pid = r ? r.name : c.mgr;
+    if (nm[pid] && nm[c.name]) nm[pid].kids.push(nm[c.name]);
+  });
+
+  // Unassigned
+  const unas = subset.filter(c => !c.mgr);
+  if (unas.length) nm['__u__'] = { id:'__u__', name:'Unassigned', type:'mgr', kids: unas.map(c=>nm[c.name]).filter(Boolean) };
+
+  // Top-level: only manager stubs (contractor nodes are always children)
+  const top = Object.values(nm).filter(n => n.type === 'mgr');
+  return { id:'__r__', name:'root', type:'root', kids: top };
+}
+
+/* ══ Render tree ════════════════════════════════════════ */
+let currentNodes = [];
+
+function renderTree(dept) {
+  const rootData = buildTree(dept);
+  const hier = d3.hierarchy(toH(rootData), d => d.children);
+  tl(hier);
+
+  const nodes = hier.descendants().filter(d => d.data.id !== '__r__');
+  const links = hier.links().filter(l => l.source.data.id !== '__r__');
+  currentNodes = nodes;
+
+  // Clear canvas
+  g.selectAll('*').remove();
+
+  // Draw links
+  g.selectAll('.lnk').data(links).join('path').attr('class','lnk')
+    .attr('d', d => {
+      const sx=d.source.x, sy=d.source.y+(d.source.data.type==='mgr'?MH:CH);
+      const tx=d.target.x, ty=d.target.y, my=(sy+ty)/2;
+      return `M${sx},${sy} C${sx},${my} ${tx},${my} ${tx},${ty}`;
+    });
+
+  // Draw nodes
+  const nGs = g.selectAll('.nd').data(nodes, d=>d.data.id).join('g')
+    .attr('class', d=>`nd nd-${d.data.type}`)
+    .attr('transform', d=>`translate(${d.x},${d.y})`);
+
+  nGs.each(function(d) {
+    d.data.type==='mgr' ? renderMgr(d3.select(this),d) : renderCard(d3.select(this),d);
+  });
+
+  // Update sidebar stats
+  const conCount = nodes.filter(d=>d.data.type==='con').length;
+  const mgrCount = nodes.filter(d=>d.data.type==='mgr').length;
+  document.getElementById('sf-showing').textContent = `${conCount} contractor${conCount!==1?'s':''}`;
+  document.getElementById('sf-mgrs').textContent    = mgrCount;
+
+  // Canvas dept label
+  const lbl = document.getElementById('canvas-label');
+  if (dept) {
+    lbl.textContent = dept;
+    lbl.style.borderLeft = `4px solid ${dc(dept)}`;
+    lbl.style.display = 'block';
+  } else {
+    lbl.style.display = 'none';
+  }
+
+  // All Departments, Customer Success, Marketing → native scrollable canvas; others → auto-fit zoom
+  const canvas = document.getElementById('canvas');
+  const useScroll = !dept || dept === 'Customer Success' || dept === 'Marketing';
+  if (useScroll) {
+    const pad = 60;
+    const xs = nodes.map(d => d.x), ys = nodes.map(d => d.y);
+    const mnX = Math.min(...xs) - CW/2 - pad;
+    const mnY = Math.min(...ys) - pad;
+    const mxX = Math.max(...xs) + CW/2 + pad;
+    const mxY = Math.max(...ys) + CH + pad + 30;
+    const treeW = mxX - mnX;
+    const treeH = mxY - mnY;
+
+    // Disable D3 zoom so scroll wheel scrolls the page, not zooms
+    svg.on('.zoom', null);
+
+    // Size SVG to content
+    const svgW = Math.max(treeW, canvas.clientWidth);
+    svg.style('width', svgW + 'px').style('height', treeH + 'px');
+
+    // Position tree inside the SVG
+    g.attr('transform', `translate(${-mnX + (svgW - treeW) / 2}, ${-mnY})`);
+
+    // Make canvas scrollable
+    canvas.style.overflow = 'auto';
+    canvas.scrollTop = 0;
+  } else {
+    // Restore D3 zoom and full-size SVG
+    svg.call(zoom);
+    svg.style('width', '100%').style('height', '100%');
+    canvas.style.overflow = 'hidden';
+    zoomFit(nodes);
+  }
+
+  // Re-attach search
+  applySearch(document.getElementById('search').value);
+}
+
+/* ── Manager box ─────────────────────────────────────── */
+function renderMgr(grp, d) {
+  const count = (d.data.kids||[]).length;
+  const w = MW, h = MH;
+
+  // Determine dept from first child (for gradient colour)
+  const childDept = d.children && d.children[0] && d.children[0].data.d ? d.children[0].data.d.dept : null;
+  const gradId = childDept && GC[childDept] ? 'grad-' + childDept.replace(/\s+/g,'-') : 'grad-mgr';
+
+  // Shadow
+  grp.append('rect')
+    .attr('x', -w/2 + 2).attr('y', 4)
+    .attr('width', w).attr('height', h)
+    .attr('rx', 14).attr('fill', 'rgba(0,0,0,0.15)').attr('filter','blur(8px)');
+
+  // Main background with gradient
+  grp.append('rect')
+    .attr('x', -w/2).attr('y', 0)
+    .attr('width', w).attr('height', h)
+    .attr('rx', 14).attr('fill', `url(#${gradId})`)
+    .style('cursor','pointer');
+
+  // Manager name (wraps if long via tspan)
+  const name = d.data.name || '';
+  const words = name.split(' ');
+  let line1 = '', line2 = '';
+  words.forEach(w => {
+    if ((line1 + ' ' + w).trim().length <= 18) line1 = (line1 + ' ' + w).trim();
+    else line2 = (line2 + ' ' + w).trim();
+  });
+  const hasTwo = line2.length > 0;
+  const nameY = hasTwo ? h/2 - 14 : h/2 - 6;
+  const nameEl = grp.append('text')
+    .attr('x', 0).attr('y', nameY)
+    .attr('text-anchor', 'middle')
+    .attr('font-family', 'Inter, -apple-system, sans-serif')
+    .attr('font-size', 14).attr('font-weight', 700)
+    .attr('fill', '#ffffff');
+  nameEl.append('tspan').attr('x',0).attr('dy',0).text(line1);
+  if (hasTwo) nameEl.append('tspan').attr('x',0).attr('dy','1.25em').text(line2);
+
+  // Role label
+  grp.append('text')
+    .attr('x', 0).attr('y', h/2 + (hasTwo ? 18 : 12))
+    .attr('text-anchor', 'middle')
+    .attr('font-family', 'Inter, -apple-system, sans-serif')
+    .attr('font-size', 9.5).attr('font-weight', 500)
+    .attr('fill', 'rgba(255,255,255,0.50)')
+    .attr('letter-spacing', '0.6')
+    .text(`${count} DIRECT REPORT${count!==1?'S':''}`);
+
+  // Badge pill
+  const bw = Math.max(80, count.toString().length * 8 + 70);
+  grp.append('rect')
+    .attr('x', -bw/2).attr('y', h - 10)
+    .attr('width', bw).attr('height', 20)
+    .attr('rx', 10).attr('fill', '#E2D8CF');
+  grp.append('text')
+    .attr('x', 0).attr('y', h + 1)
+    .attr('text-anchor', 'middle')
+    .attr('dominant-baseline', 'middle')
+    .attr('font-family', 'Inter, -apple-system, sans-serif')
+    .attr('font-size', 10).attr('font-weight', 700)
+    .attr('fill', '#7B1717')
+    .text(`${count} contractor${count!==1?'s':''}`);
+
+  grp.style('cursor','pointer').on('click', function(event) {
+    event.stopPropagation();
+    const sub = new Set(d.descendants().map(n=>n.data.id));
+    const focused = d3.select(this).classed('focused');
+    g.selectAll('.nd').classed('focused',false).transition().duration(220).style('opacity',1);
+    g.selectAll('.lnk').transition().duration(220).style('opacity',1);
+    if (!focused) {
+      d3.select(this).classed('focused',true);
+      g.selectAll('.nd').transition().duration(220).style('opacity', n => sub.has(n.data.id)?1:0.06);
+      g.selectAll('.lnk').transition().duration(220).style('opacity', l => sub.has(l.target.data.id)?1:0.04);
+    }
+  });
+}
+
+/* ── Contractor card ─────────────────────────────────── */
+function renderCard(grp, d) {
+  const c=d.data.d, color=dc(c.dept);
+  const dname = (c.alias && c.alias!==c.name) ? c.alias : c.name;
+
+  grp.append('foreignObject')
+    .attr('x',-CW/2).attr('y',0).attr('width',CW).attr('height',CH)
+    .append('xhtml:body')
+    .style('margin','0').style('padding','0')
+    .style('background','transparent').style('height',CH+'px')
+    .html(`
+      <div class="fo-card">
+        <div class="c-bar" style="background:${dg2(c.dept)}"></div>
+        <div class="c-body">
+          <div class="c-top">
+            <div class="c-av" style="background:${dg(c.dept)}">${initials(dname)}</div>
+            <div class="c-info">
+              <div class="c-dn">${trunc(dname,22)}</div>
+              <div class="c-fn">${trunc(c.name,32)}</div>
+              <div class="c-dept" style="background:${dg(c.dept)};color:#fff;border:none">${c.dept}</div>
+            </div>
+            ${(()=>{ const b=cardBadge(c); return b?`<div class="c-exp" style="background:${b.bg};color:${b.color}">${b.label}</div>`:''; })()}
+          </div>
+          <div class="c-rpt" style="background:${dglt(c.dept)};border-color:${dgbc(c.dept)}">
+            <div class="c-rl">Job Title</div>
+            <div class="c-rv" style="color:${dc(c.dept)}">${trunc(c.title||'—',34)}</div>
+          </div>
+          <div class="c-dates">
+            <div class="c-date">
+              <div class="c-dl">Contract Start</div>
+              <div class="c-dv">${c.start||'—'}</div>
+            </div>
+            <div class="c-date">
+              <div class="c-dl">Contract End</div>
+              <div class="c-dv" style="${(()=>{ const b=cardBadge(c); return b&&!c.renew?`color:${b.dot};font-weight:700`:''; })()}">${c.end||'—'}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `);
+
+  grp.on('mouseover', event => {
+    d3.select('#tip').style('opacity',1).html(
+      `<strong>${c.name}</strong>${c.title}<br>📍 ${c.loc} · ${c.dept}<br>Reports to: <span class="tmgr">${c.mgr||'Unassigned'}</span><br>Start: ${c.start||'—'} · End: ${c.end||'—'}`
+    );
+  })
+  .on('mousemove', ev => d3.select('#tip').style('left',(ev.clientX+16)+'px').style('top',(ev.clientY-12)+'px'))
+  .on('mouseout',  ()  => d3.select('#tip').style('opacity',0));
+}
+
+svg.on('click', () => {
+  g.selectAll('.nd').classed('focused',false).transition().duration(200).style('opacity',1);
+  g.selectAll('.lnk').transition().duration(200).style('opacity',1);
+});
+
+window.addEventListener('resize', () => zoomFit(currentNodes));
+
+/* ══ Dept sidebar ═══════════════════════════════════════ */
+const DEPTS = Object.keys(DC).sort();
+document.getElementById('sn-d').textContent = DEPTS.length;
+
+const deptCount = {};
+DEPTS.forEach(d => deptCount[d] = 0);
+RAW.forEach(c => { if (deptCount[c.dept]!==undefined) deptCount[c.dept]++; });
+
+const listEl = document.getElementById('dept-list');
+let activeRow = null;
+let currentDept = null;
+
+function makeRow(label, color, count, isAll, grad) {
+  const row = document.createElement('div');
+  row.className = 'dr' + (isAll?' active':'');
+  row.innerHTML = `
+    <div class="dr-dot" style="background:${grad||color}"></div>
+    <div class="dr-name">${label}</div>
+    <div class="dr-count">${count}</div>
+  `;
+  return row;
+}
+
+const allRow = makeRow('All Departments','#7A6F68', RAW.length, true);
+allRow.onclick = () => selectDept(null, allRow);
+listEl.appendChild(allRow);
+activeRow = allRow;
+
+DEPTS.forEach(dept => {
+  const row = makeRow(dept, dc(dept), deptCount[dept]||0, false, dg(dept));
+  row.onclick = () => selectDept(dept, row);
+  listEl.appendChild(row);
+});
+
+function selectDept(dept, row) {
+  if (activeRow) activeRow.classList.remove('active');
+  row.classList.add('active');
+  activeRow = row;
+  currentDept = dept;
+  if (viewMode === 'tl') renderTimeline(dept);
+  else renderTree(dept);
+  updateHCStrip(dept);
+}
+
+/* ══ Search ═════════════════════════════════════════════ */
+function applySearch(q) {
+  q = (q||'').trim().toLowerCase();
+  g.selectAll('.nd').transition().duration(150).style('opacity', d => {
+    if (!q) return 1;
+    if (d.data.type==='mgr') return 0.15;
+    const c=d.data.d;
+    return [c.name,c.alias,c.dept,c.title,c.loc,c.mgr].some(v=>v&&v.toLowerCase().includes(q))?1:0.06;
+  });
+  g.selectAll('.lnk').transition().duration(150).style('opacity', !q?1:0.05);
+}
+
+document.getElementById('search').addEventListener('input', function() { applySearch(this.value); });
+
+/* ══ Headcount strip ════════════════════════════════════ */
+function buildHCStrip() {
+  const strip = document.getElementById('hc-strip');
+  strip.innerHTML = '';
+
+  // All pill
+  const allPill = document.createElement('div');
+  allPill.className = 'hc-pill active';
+  allPill.dataset.dept = '';
+  allPill.innerHTML = `<span class="hc-n">${RAW.length}</span> All`;
+  allPill.onclick = () => { const r = document.querySelector('.dr'); selectDept(null, document.querySelector('.dr')); };
+  strip.appendChild(allPill);
+
+  // Dept pills
+  DEPTS.forEach(dept => {
+    const count = deptCount[dept] || 0;
+    const [c1] = GC[dept] || ['#9CA3AF'];
+    const pill = document.createElement('div');
+    pill.className = 'hc-pill';
+    pill.dataset.dept = dept;
+    pill.innerHTML = `<span class="hc-dot" style="background:${dg(dept)}"></span><span class="hc-n">${count}</span> ${dept}`;
+    pill.onclick = () => {
+      const deptRowEl = [...document.querySelectorAll('.dr')].find(r => r.querySelector('.dr-name')?.textContent === dept);
+      if (deptRowEl) selectDept(dept, deptRowEl);
+    };
+    strip.appendChild(pill);
+  });
+}
+
+function updateHCStrip(activeDept) {
+  document.querySelectorAll('.hc-pill').forEach(p => {
+    p.classList.toggle('active', p.dataset.dept === (activeDept || ''));
+  });
+}
+
+/* ══ Expiring Soon sidebar ══════════════════════════════ */
+(function buildExpSection() {
+  const expiring = RAW
+    .map(c => ({ c, days: daysUntil(c.end) }))
+    .filter(({ days }) => days !== null && days <= 60)
+    .sort((a, b) => a.days - b.days);
+
+  const countEl = document.getElementById('exp-count');
+  const listEl  = document.getElementById('exp-list');
+
+  if (!expiring.length) {
+    listEl.innerHTML = '<div style="padding:4px 9px 6px;font-size:11px;color:#C0B0A8">None in next 60 days</div>';
+    return;
+  }
+
+  // Only count non-renewed as alerts
+  const alertCount = expiring.filter(({c}) => !renewalInfo(c.renew)).length;
+  if (alertCount > 0) { countEl.textContent = alertCount; countEl.style.display = 'inline'; }
+
+  expiring.forEach(({ c, days }) => {
+    const badge = renewalInfo(c.renew) || expiryInfo(days);
+    if (!badge) return;
+    const alias = (c.alias && c.alias !== c.name) ? c.alias : c.name.split(' ')[0];
+    const row = document.createElement('div');
+    row.className = 'exp-row';
+    row.innerHTML = `
+      <div class="exp-dot-sm" style="background:${badge.dot}"></div>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px">${alias}</div>
+        <div style="font-size:10px;color:#9B8A80">${c.end}</div>
+      </div>
+      <div style="font-size:10px;font-weight:700;color:${badge.color};background:${badge.bg};padding:2px 7px;border-radius:20px;white-space:nowrap">${badge.label}</div>
+    `;
+    row.onclick = () => {
+      const deptRowEl = [...document.querySelectorAll('.dr')].find(r => r.querySelector('.dr-name')?.textContent === c.dept);
+      if (deptRowEl) selectDept(c.dept, deptRowEl);
+    };
+    listEl.appendChild(row);
+  });
+})();
+
+/* ══ PDF Export ═════════════════════════════════════════ */
+document.getElementById('btn-pdf').onclick = function() {
+  const btn = this;
+  btn.disabled = true;
+  btn.textContent = 'Preparing…';
+
+  const canvas = document.getElementById('canvas');
+  const prevDept = currentDept;
+
+  // Expand SVG to full tree bounds for printing
+  const pad = 60;
+  const xs = currentNodes.map(d => d.x), ys = currentNodes.map(d => d.y);
+  const mnX = Math.min(...xs) - CW/2 - pad;
+  const mnY = Math.min(...ys) - pad;
+  const mxX = Math.max(...xs) + CW/2 + pad;
+  const mxY = Math.max(...ys) + CH + pad + 30;
+  const treeW = mxX - mnX;
+  const treeH = mxY - mnY;
+
+  svg.on('.zoom', null);
+  const svgW = Math.max(treeW, canvas.clientWidth);
+  svg.style('width', svgW + 'px').style('height', treeH + 'px');
+  g.attr('transform', `translate(${-mnX + (svgW - treeW) / 2}, ${-mnY})`);
+  canvas.style.overflow = 'visible';
+
+  // Small delay to let the DOM settle before print dialog
+  setTimeout(() => {
+    window.print();
+    window.addEventListener('afterprint', function restore() {
+      window.removeEventListener('afterprint', restore);
+      renderTree(prevDept);
+      btn.disabled = false;
+      btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 10h9M6.5 1v7M4 6l2.5 2.5L9 6" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Export PDF`;
+    }, { once: true });
+  }, 200);
+};
+
+/* ══ Timeline / Gantt ═══════════════════════════════════ */
+const TL_S   = new Date('2023-01-01');
+const TL_E   = new Date('2027-07-01');
+const TL_PPD = 3;   // pixels per day
+const TL_W   = Math.ceil((TL_E - TL_S) / 86400000 * TL_PPD);
+const TL_AH  = 38;  // axis row height
+const TL_DH  = 26;  // dept header height
+const TL_RH  = 34;  // contractor row height
+
+function tlX(str) {
+  if (!str) return null;
+  const d = new Date(str);
+  if (isNaN(d)) return null;
+  return Math.round((d - TL_S) / 86400000 * TL_PPD);
+}
+
+function renderTimeline(dept) {
+  const nEl = document.getElementById('tln-inner');
+  const bEl = document.getElementById('tlb-inner');
+  nEl.innerHTML = '';
+  bEl.innerHTML = '';
+
+  const today = new Date(); today.setHours(0,0,0,0);
+  const todayX  = tlX(today.toISOString().slice(0,10));
+  const ongEndX = Math.min(tlX(new Date(today.getFullYear(), today.getMonth()+5, 1).toISOString().slice(0,10)), TL_W - 20);
+
+  // ── Axis header ──
+  const nHdr = document.createElement('div');
+  nHdr.className = 'tl-hdr-row';
+  nHdr.style.height = TL_AH + 'px';
+  nHdr.textContent = 'Contractor';
+  nEl.appendChild(nHdr);
+
+  const bHdr = document.createElement('div');
+  bHdr.style.cssText = `height:${TL_AH}px;width:${TL_W}px;position:relative;border-bottom:2px solid var(--border);background:var(--cream-d);`;
+  let cur = new Date(TL_S);
+  while (cur <= TL_E) {
+    const x = tlX(cur.toISOString().slice(0,10));
+    const isJan = cur.getMonth() === 0;
+    const mk = document.createElement('div');
+    mk.style.cssText = `position:absolute;left:${x}px;top:0;bottom:0;border-left:1px solid ${isJan?'var(--border)':'#EDE8E2'};`;
+    const lb = document.createElement('span');
+    lb.style.cssText = `position:absolute;bottom:5px;left:3px;font-size:${isJan?'10':'8.5'}px;font-weight:${isJan?700:500};color:${isJan?'var(--text)':'var(--muted)'};white-space:nowrap;`;
+    lb.textContent = isJan ? cur.getFullYear() : cur.toLocaleString('default',{month:'short'});
+    mk.appendChild(lb);
+    bHdr.appendChild(mk);
+    cur = new Date(cur.getFullYear(), cur.getMonth()+1, 1);
+  }
+  const todayHdrLine = document.createElement('div');
+  todayHdrLine.style.cssText = `position:absolute;left:${todayX}px;top:0;bottom:0;width:2px;background:var(--maroon);opacity:0.8;z-index:3;`;
+  const todayHdrLbl = document.createElement('span');
+  todayHdrLbl.style.cssText = `position:absolute;top:5px;left:4px;font-size:8.5px;font-weight:700;color:var(--maroon);white-space:nowrap;`;
+  todayHdrLbl.textContent = 'Today';
+  todayHdrLine.appendChild(todayHdrLbl);
+  bHdr.appendChild(todayHdrLine);
+  bEl.appendChild(bHdr);
+
+  // ── Dept sections ──
+  const subset = dept ? RAW.filter(c => c.dept === dept) : RAW;
+  const grouped = {};
+  DEPTS.forEach(d => grouped[d] = []);
+  subset.forEach(c => { if (grouped[c.dept]) grouped[c.dept].push(c); });
+
+  DEPTS.forEach(dName => {
+    const cons = grouped[dName];
+    if (!cons.length) return;
+    const col = dc(dName), grad = dg(dName);
+
+    // Dept header
+    const nDH = document.createElement('div');
+    nDH.className = 'tl-dept-row';
+    nDH.style.height = TL_DH + 'px';
+    nDH.innerHTML = `<span class="tl-dept-lbl" style="background:${grad};-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">${dName}</span>`;
+    nEl.appendChild(nDH);
+
+    const bDH = document.createElement('div');
+    bDH.style.cssText = `height:${TL_DH}px;width:${TL_W}px;position:relative;border-bottom:1px solid var(--border);background:${col}0A;`;
+    bDH.innerHTML = `<div style="position:absolute;left:${todayX}px;top:0;bottom:0;width:1.5px;background:var(--maroon);opacity:0.25;pointer-events:none;"></div>`;
+    bEl.appendChild(bDH);
+
+    // Contractor rows
+    cons.sort((a,b) => new Date(a.start||0) - new Date(b.start||0));
+    cons.forEach(c => {
+      const alias = c.alias && c.alias !== c.name ? c.alias : c.name.split(' ')[0];
+      const badge = cardBadge(c);
+
+      // Name row
+      const nR = document.createElement('div');
+      nR.className = 'tl-con-row';
+      nR.style.height = TL_RH + 'px';
+      nR.innerHTML = `<span class="tl-ndot" style="background:${grad}"></span><span class="tl-con-lbl">${alias}</span>`;
+      nEl.appendChild(nR);
+
+      // Bar row
+      const bR = document.createElement('div');
+      bR.style.cssText = `height:${TL_RH}px;width:${TL_W}px;position:relative;border-bottom:1px solid ${col}1A;`;
+      bR.innerHTML = `<div style="position:absolute;left:${todayX}px;top:0;bottom:0;width:1.5px;background:var(--maroon);opacity:0.15;pointer-events:none;z-index:1;"></div>`;
+
+      if (c.start) {
+        const x1 = tlX(c.start);
+        const hasEnd = c.end && !isNaN(new Date(c.end)) && c.end !== 'Until further notice';
+        const x2 = hasEnd ? tlX(c.end) : ongEndX;
+        const bw = Math.max(8, x2 - x1);
+        const bCol = badge && c.renew ? badge.dot : (badge && daysUntil(c.end) !== null && daysUntil(c.end) <= 60 ? badge.dot : null);
+
+        const bar = document.createElement('div');
+        bar.style.cssText = `position:absolute;left:${x1}px;width:${bw}px;top:50%;transform:translateY(-50%);height:14px;border-radius:7px;background:${bCol||grad};opacity:0.88;z-index:2;cursor:pointer;${!hasEnd?'border-right:3px dashed rgba(255,255,255,0.55);':''}`;
+        bar.title = `${c.name} · ${c.start} → ${c.end||'Ongoing'}`;
+        bR.appendChild(bar);
+
+        if (!hasEnd) {
+          const arr = document.createElement('span');
+          arr.style.cssText = `position:absolute;left:${x2+5}px;top:50%;transform:translateY(-50%);font-size:11px;color:${col};opacity:0.5;z-index:2;line-height:1;`;
+          arr.textContent = '→';
+          bR.appendChild(arr);
+        }
+
+        if (badge) {
+          const bl = document.createElement('div');
+          const blX = hasEnd ? x2 + 8 : x2 + 18;
+          bl.style.cssText = `position:absolute;left:${blX}px;top:50%;transform:translateY(-50%);font-size:8.5px;font-weight:700;padding:1px 5px;border-radius:10px;white-space:nowrap;z-index:3;color:${badge.color};background:${badge.bg};`;
+          bl.textContent = badge.label;
+          bR.appendChild(bl);
+        }
+      }
+      bEl.appendChild(bR);
+    });
+  });
+
+  // Scroll to centre on today
+  requestAnimationFrame(() => {
+    const wrap = document.getElementById('tl-bars');
+    wrap.scrollLeft = Math.max(0, todayX - wrap.clientWidth * 0.35);
+  });
+}
+
+/* ══ View toggle ════════════════════════════════════════ */
+let viewMode = 'org';
+
+function setView(mode) {
+  viewMode = mode;
+  document.getElementById('canvas').style.display    = mode === 'org' ? '' : 'none';
+  document.getElementById('timeline').style.display  = mode === 'tl'  ? 'flex' : 'none';
+  document.getElementById('vt-org').classList.toggle('active', mode === 'org');
+  document.getElementById('vt-tl').classList.toggle('active', mode === 'tl');
+  if (mode === 'tl') renderTimeline(currentDept);
+}
+
+document.getElementById('vt-org').onclick = () => setView('org');
+document.getElementById('vt-tl').onclick  = () => setView('tl');
+
+// Sync vertical scroll between name and bar panels
+document.getElementById('tl-bars').addEventListener('scroll', function() {
+  document.getElementById('tl-names').scrollTop = this.scrollTop;
+});
+
+/* ══ Password gate ══════════════════════════════════════ */
+(function() {
+  const PW = 'Pre@2026';
+  const gate = document.getElementById('pw-gate');
+  const input = document.getElementById('pw-input');
+  const btn   = document.getElementById('pw-btn');
+  const err   = document.getElementById('pw-err');
+
+  function unlock() {
+    if (input.value === PW) {
+      sessionStorage.setItem('im8_auth', '1');
+      gate.classList.add('fade-out');
+      setTimeout(() => gate.style.display = 'none', 420);
+    } else {
+      err.textContent = 'Incorrect password. Please try again.';
+      input.value = '';
+      input.focus();
+      input.style.borderColor = '#DC2626';
+      setTimeout(() => input.style.borderColor = '', 1200);
+    }
+  }
+
+  // Skip gate if already authenticated this session
+  if (sessionStorage.getItem('im8_auth') === '1') {
+    gate.style.display = 'none';
+  } else {
+    btn.addEventListener('click', unlock);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
+    input.focus();
+  }
+})();
+
+/* ══ Initial render — All Departments ══════════════════ */
+buildHCStrip();
+renderTree(null);
+</script>
+</body>
+</html>
